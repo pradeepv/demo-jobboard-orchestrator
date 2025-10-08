@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import dev.demo.jobboard.orchestrator.dto.JobDetails;
+import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
 import dev.demo.jobboard.orchestrator.dto.JobPosting;
 
 public class McpClientStub implements McpClient {
@@ -49,31 +49,25 @@ public class McpClientStub implements McpClient {
     }
 
     @Override
-    public JobDetails fetchByUrl(String url) {
+    public AnalysisActivities.ParsedJobDetails parseJobUrl(String url) {
         // Synthetic parsing mirroring Python main.py --mode parse
         try {
             URI uri = URI.create(url);
             String host = uri.getHost() == null ? "" : uri.getHost();
-            String path = uri.getPath() == null ? "" : uri.getPath();
-            String lastSeg = path.endsWith("/") ? path.substring(0, Math.max(0, path.length() - 1)) : path;
-            int idx = lastSeg.lastIndexOf('/');
-            String slug = idx >= 0 ? lastSeg.substring(idx + 1) : lastSeg;
-            String[] parts = host.split("\\\\.");
-            String company = parts.length >= 2 ? parts[parts.length - 2] : host;
-
-            return new JobDetails(
+            return new AnalysisActivities.ParsedJobDetails(
                     url,
-                    (slug == null || slug.isEmpty()) ? "Job Posting" : "Job: " + slug,
-                    (company == null || company.isEmpty()) ? "Unknown" : company,
-                    null,
-                    null,
-                    host.isEmpty() ? null : host,
-                    null,
-                    null
+                    host,
+                    "Mock Job Title",
+                    "Mock Company",
+                    "Mock Location",
+                    "$100,000",
+                    "Mock Team",
+                    "This is a mock job description from the stub.",
+                    new String[]{"Requirement 1", "Requirement 2"},
+                    new String[]{"Java", "Spring"}
             );
         } catch (Exception e) {
-            // In stub, return a minimal object instead of throwing
-            return new JobDetails(url, "Job Posting", "Unknown", null, null, null, null, null);
+            return new AnalysisActivities.ParsedJobDetails(url, "error", "Error parsing URL", null, null, null, null, e.getMessage(), null, null);
         }
     }
 }

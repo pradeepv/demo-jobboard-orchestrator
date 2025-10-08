@@ -10,18 +10,24 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api")
@@ -33,12 +39,14 @@ public class WorkflowController {
 
   private final WorkflowClient client;
   private final SseEventBus bus;
+  private final ScheduledExecutorService scheduledExecutor;
 
   public static final String JOB_BOARD_TASK_QUEUE = "jobboard-tq";
 
-  public WorkflowController(WorkflowClient client, SseEventBus bus) {
+  public WorkflowController(WorkflowClient client, SseEventBus bus, ScheduledExecutorService scheduledExecutor) {
     this.client = client;
     this.bus = bus;
+    this.scheduledExecutor = scheduledExecutor;
   }
 
   @PostMapping(
@@ -140,18 +148,29 @@ public class WorkflowController {
     return resp;
   }
 
-  /*
-    @GetMapping(path = "/stream/{id}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  @GetMapping(path = "/stream/{id}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamAll(@PathVariable("id") String id, HttpServletResponse response) {
         // Critical for proxies: prevent buffering/transform
         response.setHeader("Cache-Control", "no-cache, no-transform");
         response.setHeader("Connection", "keep-alive");
-        // Optional (nginx): response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("X-Accel-Buffering", "no"); // Disable proxy buffering for SSE
 
         String channel = Channels.forRequest(id);
+        log.info("New SSE stream subscription for channel: {}", channel);
+
+        // Subscribe to the channel with the response
         return bus.subscribe(channel, response);
     }
-*/
+
+  @GetMapping(path = "/stream/analysis/{id}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  public SseEmitter streamAnalysis(@PathVariable("id") String id, HttpServletResponse response) {
+      response.setHeader("Cache-Control", "no-cache, no-transform");
+      response.setHeader("Connection", "keep-alive");
+      response.setHeader("X-Accel-Buffering", "no");
+      String channel = Channels.forRequest(id);
+      log.info("[WorkflowController] New analysis SSE stream subscription for id={} channel={}", id, channel);
+      return bus.subscribe(channel, response);
+  }
 
   @PostMapping(
     path = "/stream/ingest",

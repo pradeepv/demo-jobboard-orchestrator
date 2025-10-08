@@ -2,8 +2,9 @@ package dev.demo.jobboard.orchestrator.mcp;
 
 import java.util.List;
 
-import dev.demo.jobboard.orchestrator.dto.JobDetails;
+
 import dev.demo.jobboard.orchestrator.dto.JobPosting;
+import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
 
 public interface McpClient {
 
@@ -15,7 +16,7 @@ public interface McpClient {
     void executeSearch(String requestId, String source, String query, int maxPages, int perSourceLimit);
 
     // New: fetch single job details by URL via MCP process
-    JobDetails fetchByUrl(String url);
+    AnalysisActivities.ParsedJobDetails parseJobUrl(String url);
     class McpPage {
         public final List<JobPosting> items;
         public final boolean hasMore;

@@ -1,10 +1,12 @@
 package dev.demo.jobboard.orchestrator.config;
 
+import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
 import dev.demo.jobboard.orchestrator.activity.CrawlActivities;
 import dev.demo.jobboard.orchestrator.activity.CrewActivities;
 import dev.demo.jobboard.orchestrator.activity.McpActivities;
 import dev.demo.jobboard.orchestrator.activity.NotifyActivities;
 import dev.demo.jobboard.orchestrator.activity.StreamActivities;
+import dev.demo.jobboard.orchestrator.activity.impl.AnalysisActivitiesImpl;
 import dev.demo.jobboard.orchestrator.activity.impl.CrawlActivitiesImpl;
 import dev.demo.jobboard.orchestrator.activity.impl.CrewActivitiesImpl;
 import dev.demo.jobboard.orchestrator.activity.impl.McpActivitiesImpl;
@@ -78,6 +80,19 @@ public class TemporalConfig {
   }
 
   @Bean
+  public AnalysisActivities analysisActivities(
+    McpClient mcpClient,
+    org.springframework.ai.chat.client.ChatClient chatClient,
+    dev.demo.jobboard.orchestrator.service.PromptTemplateService promptTemplateService
+  ) {
+    return new AnalysisActivitiesImpl(
+      mcpClient,
+      chatClient,
+      promptTemplateService
+    );
+  }
+
+  @Bean
   public dev.demo.jobboard.orchestrator.activity.NotifyActivities notifyActivities(
     org.springframework.core.env.Environment env
   ) {
@@ -96,6 +111,7 @@ public class TemporalConfig {
     CrewActivities crewActivities,
     CrawlActivities crawlActivity,
     StreamActivities streamActivities,
+    AnalysisActivities analysisActivities,
     NotifyActivities notifyActivities
   ) {
     WorkerFactory factory = WorkerFactory.newInstance(client);
@@ -109,6 +125,7 @@ public class TemporalConfig {
       crewActivities,
       crawlActivity,
       streamActivities,
+      analysisActivities,
       notifyActivities
     );
 

@@ -2,14 +2,19 @@ package dev.demo.jobboard.orchestrator.activity.impl;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import dev.demo.jobboard.orchestrator.activity.McpActivities;
+import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
 import dev.demo.jobboard.orchestrator.dto.JobPosting;
 import dev.demo.jobboard.orchestrator.mcp.McpClient;
+import dev.demo.jobboard.orchestrator.util.JobDataFallback;
 
 public class McpActivitiesImpl implements McpActivities {
 
   private final McpClient mcp;
+  private final ObjectMapper mapper = new ObjectMapper();
 
   public McpActivitiesImpl(McpClient mcp) {
     this.mcp = mcp;
@@ -35,18 +40,36 @@ public class McpActivitiesImpl implements McpActivities {
 
   @Override
   public ParsedJob parseJobUrl(String requestId, String url) {
-    // Placeholder implementation
-    ParsedJob parsed = new ParsedJob();
-    parsed.url = url;
-    parsed.source = inferSource(url);
-    parsed.title = inferTitle(url);
-    parsed.company = inferCompany(url);
-    parsed.location = "Unknown";
-    parsed.salary = null;
-    parsed.team = null;
-    parsed.description = "Description unavailable (stub).";
+    // Use real MCP parsing with fallbacks
+    AnalysisActivities.ParsedJobDetails mcpResult = mcp.parseJobUrl(url);
 
-    return parsed;
+    if (mcpResult != null) {
+      // Convert MCP result to our format with fallbacks
+      ParsedJob parsed = new ParsedJob();
+      parsed.url = mcpResult.url;
+      parsed.source = mcpResult.source != null ? mcpResult.source : inferSource(url);
+      parsed.title = mcpResult.title != null ? mcpResult.title : inferTitle(url);
+      parsed.company = mcpResult.company != null ? mcpResult.company : inferCompany(url);
+      parsed.location = mcpResult.location;
+      parsed.salary = mcpResult.salary;
+      parsed.team = mcpResult.team;
+      parsed.description = mcpResult.description != null ? mcpResult.description : "Description not available";
+
+      return parsed;
+    } else {
+      // Fallback to basic URL inference
+      ParsedJob parsed = new ParsedJob();
+      parsed.url = url;
+      parsed.source = inferSource(url);
+      parsed.title = inferTitle(url);
+      parsed.company = inferCompany(url);
+      parsed.location = "Unknown";
+      parsed.salary = null;
+      parsed.team = null;
+      parsed.description = "Description unavailable (parse failed).";
+
+      return parsed;
+    }
   }
 
   private static PostingSummary toSummary(JobPosting jp, String source) {

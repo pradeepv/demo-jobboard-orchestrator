@@ -110,7 +110,7 @@ public class AiProviderConfig {
       key != null &&
       !key.isEmpty() &&
       !key.contains("dummy") &&
-      (key.startsWith("sk-") || key.startsWith("Bearer "))
+      (key.startsWith("sk-") || key.startsWith("Bearer ") || key.length() > 20)
     );
   }
 

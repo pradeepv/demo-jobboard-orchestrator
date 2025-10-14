@@ -96,32 +96,9 @@ public class AnalysisController {
                         "stage", "parsed",
                         "jobDetails", jobDetails
                 ));
-
-                // TEMP: Emit a stub AI analysis result so UI can render the AI section.
-                // Replace this block with a real analysis call via activities/service when ready.
-                Map<String, Object> aiResults = Map.of(
-                        "companyInfo", companyVal != null ? (companyVal + " — AI summary placeholder") : "AI summary placeholder",
-                        "salaryRange", "Unknown",
-                        "roleDescription", titleVal != null ? ("Role: " + titleVal) : "Role description unavailable",
-                        "requirements", List.of(),
-                        "techStack", List.of(),
-                        "leadershipRole", false,
-                        "softSkills", List.of("Communication", "Problem-solving"),
-                        "experienceLevel", "Unknown"
-                );
-                log.info("[AnalysisController] [{}] publishing aiAnalysisComplete on {}", requestId, channel);
-                bus.publish(channel, "analysis", Map.of(
-                        "kind", "aiAnalysisComplete",
-                        "stage", "analysis",
-                        "aiResults", aiResults
-                ));
-                log.info("[AnalysisController] [{}] publishing analysisComplete on {}", requestId, channel);
-                bus.publish(channel, "analysis", Map.of(
-                        "kind", "analysisComplete",
-                        "stage", "complete"
-                ));
-                log.info("[AnalysisController] [{}] completing channel {}", requestId, channel);
-                bus.complete(channel, requestId);
+                
+                // Note: AI analysis is now handled by AnalysisWorkflow via AnalysisActivitiesImpl
+                // The workflow will publish aiAnalysisComplete and analysisComplete events
             } catch (Exception ex) {
                 log.warn("[AnalysisController] Analysis parse failed for {}: {}", requestId, ex.toString());
                 bus.publish(channel, "analysis", Map.of(

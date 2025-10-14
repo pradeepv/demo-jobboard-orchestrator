@@ -12,6 +12,7 @@ public class JobPosting {
     private String source;
     private Instant postedAt;
     private String snippet;
+    private String description;
 
     public JobPosting() {}
 
@@ -34,6 +35,7 @@ public class JobPosting {
     public String getSource() { return source; }
     public Instant getPostedAt() { return postedAt; }
     public String getSnippet() { return snippet; }
+    public String getDescription() { return description; }
 
     public void setId(String id) { this.id = id; }
     public void setTitle(String title) { this.title = title; }
@@ -43,6 +45,7 @@ public class JobPosting {
     public void setSource(String source) { this.source = source; }
     public void setPostedAt(Instant postedAt) { this.postedAt = postedAt; }
     public void setSnippet(String snippet) { this.snippet = snippet; }
+    public void setDescription(String description) { this.description = description; }
 
     @Override public boolean equals(Object o) {
         if (this == o) return true;

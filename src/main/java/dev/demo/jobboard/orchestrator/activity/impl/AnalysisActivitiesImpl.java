@@ -1,13 +1,15 @@
 package dev.demo.jobboard.orchestrator.activity.impl;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.client.ChatClient;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
 import dev.demo.jobboard.orchestrator.mcp.McpClient;
 import dev.demo.jobboard.orchestrator.service.PromptTemplateService;
 import dev.demo.jobboard.orchestrator.util.JsonSanitizer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.ChatClient;
 
 public class AnalysisActivitiesImpl implements AnalysisActivities {
 
@@ -53,8 +55,8 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
       company
     );
     log.debug(
-      "Job description length: {}",
-      jobDescription != null ? jobDescription.length() : 0
+      "Job description: {}",
+      jobDescription != null ? jobDescription : "No description provided"
     );
 
     try {
@@ -64,8 +66,8 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
         company != null ? company : "Unknown",
         jobDescription != null ? jobDescription : "No description provided"
       );
-      log.debug("System prompt: {}", systemPrompt);
-      log.debug("User prompt length: {}", userPrompt.length());
+      log.info("AI request system prompt:\n{}", systemPrompt);
+      log.info("AI request user prompt:\n{}", userPrompt);
 
       log.debug("Calling AI service...");
       String jsonResponse = chatClient
@@ -78,6 +80,7 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
         "AI service returned response, length: {}",
         jsonResponse != null ? jsonResponse.length() : 0
       );
+      log.info("Raw AI response from chat:\n{}", jsonResponse);
 
       // Clean up the response to ensure it's valid JSON
       if (jsonResponse != null) {
@@ -88,8 +91,6 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
             .trim();
         }
       }
-
-      log.debug("Raw AI Response: {}", jsonResponse);
 
       if (jsonResponse == null || jsonResponse.isEmpty()) {
         log.warn("Received empty response from AI service, using fallback analysis");
@@ -104,6 +105,10 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
       try {
         result = jsonMapper.readValue(sanitizedResponse, AnalysisResult.class);
         log.debug("Successfully parsed AI response into AnalysisResult");
+        
+        // Normalize any null or empty fields to "Not Available"
+        result = normalizeAnalysisResult(result);
+        
         return result;
       } catch (Exception jsonError) {
         log.error("JSON parsing failed even after sanitization. Original: {}, Sanitized: {}", jsonResponse, sanitizedResponse, jsonError);
@@ -234,5 +239,50 @@ public class AnalysisActivitiesImpl implements AnalysisActivities {
       new String[]{"Communication", "Problem-solving", "Collaboration", "Adaptability"},
       experienceLevel
     );
+  }
+
+  /**
+   * Normalize analysis result to replace null or empty values with "Not Available"
+   */
+  private AnalysisResult normalizeAnalysisResult(AnalysisResult result) {
+    if (result == null) {
+      return result;
+    }
+
+    String companyInfo = isNullOrEmpty(result.companyInfo) ? "Not Available" : result.companyInfo;
+    String salaryRange = isNullOrEmpty(result.salaryRange) ? "Not Available" : result.salaryRange;
+    String roleDescription = isNullOrEmpty(result.roleDescription) ? "Not Available" : result.roleDescription;
+    String experienceLevel = isNullOrEmpty(result.experienceLevel) ? "Not Available" : result.experienceLevel;
+
+    // For arrays, keep them as-is (empty arrays are fine)
+    String[] roleDuties = result.roleDuties != null ? result.roleDuties : new String[0];
+    String[] requirements = result.requirements != null ? result.requirements : new String[0];
+    String[] techStack = result.techStack != null ? result.techStack : new String[0];
+    String[] softSkills = result.softSkills != null ? result.softSkills : new String[0];
+
+    // Leadership role is a primitive boolean, so just use the value as-is
+    boolean leadershipRole = result.leadershipRole;
+
+    log.debug("Normalized result - companyInfo: {}, salaryRange: {}, roleDescription: {}, experienceLevel: {}", 
+        companyInfo, salaryRange, roleDescription, experienceLevel);
+
+    return new AnalysisResult(
+      companyInfo,
+      salaryRange,
+      roleDescription,
+      roleDuties,
+      requirements,
+      techStack,
+      leadershipRole,
+      softSkills,
+      experienceLevel
+    );
+  }
+
+  /**
+   * Check if a string is null or empty/blank
+   */
+  private boolean isNullOrEmpty(String value) {
+    return value == null || value.trim().isEmpty() || "null".equalsIgnoreCase(value.trim());
   }
 }

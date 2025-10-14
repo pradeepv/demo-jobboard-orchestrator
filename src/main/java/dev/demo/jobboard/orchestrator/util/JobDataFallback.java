@@ -1,18 +1,20 @@
 package dev.demo.jobboard.orchestrator.util;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.demo.jobboard.orchestrator.dto.JobPosting;
-import org.springframework.util.StringUtils;
-
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
+
+import org.springframework.util.StringUtils;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import dev.demo.jobboard.orchestrator.dto.JobPosting;
 
 /**
  * Utility class for handling incomplete or messy job data with intelligent fallbacks.
@@ -44,6 +46,7 @@ public class JobDataFallback {
         job.setSource(extractSource(rawData));
         job.setPostedAt(extractPostedAt(rawData));
         job.setSnippet(extractSnippet(rawData));
+        job.setDescription(extractDescription(rawData));
 
         return job;
     }
@@ -198,6 +201,19 @@ public class JobDataFallback {
                     return text.substring(0, 197) + "...";
                 }
                 return text;
+            }
+        }
+
+        return null;
+    }
+
+    private static String extractDescription(JsonNode rawData) {
+        String[] descriptionFields = {"description", "content", "full_description", "job_description", "details"};
+
+        for (String field : descriptionFields) {
+            JsonNode node = rawData.path(field);
+            if (node.isTextual() && StringUtils.hasText(node.asText())) {
+                return node.asText(); // Return full text without truncation
             }
         }
 

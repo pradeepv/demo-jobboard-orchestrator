@@ -52,10 +52,10 @@ public class CrawlController {
 
   @PostMapping("/crawl")
   public Map<String, Object> startCrawl(
-    @RequestParam String sources,
-    @RequestParam String keywords,
-    @RequestParam(defaultValue = "") String location,
-    @RequestParam(defaultValue = "false") boolean remoteOnly,
+    @RequestParam(name = "sources") String sources,
+    @RequestParam(name = "keywords") String keywords,
+    @RequestParam(name = "location", defaultValue = "") String location,
+    @RequestParam(name = "remoteOnly", defaultValue = "false") boolean remoteOnly,
     @RequestParam(name = "maxPages", defaultValue = "1") int maxPages,
     @RequestParam(
       name = "perSourceLimit",
@@ -108,7 +108,7 @@ public class CrawlController {
   }
 
   @GetMapping(path = "/stream/crawl/{runId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-  public SseEmitter stream(@PathVariable String runId, HttpServletResponse response) {
+  public SseEmitter stream(@PathVariable("runId") String runId, HttpServletResponse response) {
       // Critical SSE headers
       response.setHeader("Cache-Control", "no-cache, no-transform");
       response.setHeader("Connection", "keep-alive");

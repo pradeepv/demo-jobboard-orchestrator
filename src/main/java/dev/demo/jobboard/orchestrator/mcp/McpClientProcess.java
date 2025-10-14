@@ -1,10 +1,5 @@
 package dev.demo.jobboard.orchestrator.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
-import dev.demo.jobboard.orchestrator.config.McpConfig;
-import dev.demo.jobboard.orchestrator.sse.SseEventBus;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -13,19 +8,25 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import dev.demo.jobboard.orchestrator.activity.AnalysisActivities;
+import dev.demo.jobboard.orchestrator.config.McpConfig;
+import dev.demo.jobboard.orchestrator.sse.SseEventBus;
 
 @Component
 public class McpClientProcess implements McpClient {
@@ -443,8 +444,18 @@ public class McpClientProcess implements McpClient {
         if ("parsed".equals(type) || "job".equals(type)) {
           // Use fallback utilities for robust parsing
           JsonNode jobData = node.path("data").size() > 0 ? node.path("data") : node;
+          
+          // Log the raw MCP response for debugging
+          log.info("Raw MCP parse response: {}", mapper.writeValueAsString(jobData));
+          
           dev.demo.jobboard.orchestrator.dto.JobPosting sanitized =
               dev.demo.jobboard.orchestrator.util.JobDataFallback.sanitizeJobData(jobData);
+          
+          // Log what was extracted
+          log.info("Extracted from MCP - Title: {}, Company: {}, Description length: {}", 
+              sanitized.getTitle(), 
+              sanitized.getCompany(), 
+              sanitized.getDescription() != null ? sanitized.getDescription().length() : 0);
 
           return new AnalysisActivities.ParsedJobDetails(
             sanitized.getUrl(),
@@ -454,7 +465,7 @@ public class McpClientProcess implements McpClient {
             sanitized.getLocation(),
             null, // Salary - not available in JobPosting
             null, // Team - not available in JobPosting
-            sanitized.getSnippet(),
+            sanitized.getDescription() != null ? sanitized.getDescription() : sanitized.getSnippet(),
             new String[] {}, // Requirements - to be populated by AI
             new String[] {} // Tech Stack - to be populated by AI
           );

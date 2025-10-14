@@ -60,7 +60,7 @@ public class TemporalConfig {
 
   // Activity beans - available for both API and worker
   @Bean
-  public McpActivities mcpActivities(McpClient mcpClient) {
+  public McpActivities mcpActivities(@org.springframework.beans.factory.annotation.Qualifier("mcpClient") McpClient mcpClient) {
     return new McpActivitiesImpl(mcpClient);
   }
 
@@ -70,7 +70,7 @@ public class TemporalConfig {
   }
 
   @Bean
-  public CrawlActivities crawlActivity(McpClient mcpClient, SseEventBus bus) {
+  public CrawlActivities crawlActivity(@org.springframework.beans.factory.annotation.Qualifier("mcpClient") McpClient mcpClient, SseEventBus bus) {
     return new CrawlActivitiesImpl(mcpClient, bus);
   }
 
@@ -81,7 +81,7 @@ public class TemporalConfig {
 
   @Bean
   public AnalysisActivities analysisActivities(
-    McpClient mcpClient,
+    @org.springframework.beans.factory.annotation.Qualifier("mcpClient") McpClient mcpClient,
     org.springframework.ai.chat.client.ChatClient chatClient,
     dev.demo.jobboard.orchestrator.service.PromptTemplateService promptTemplateService
   ) {
